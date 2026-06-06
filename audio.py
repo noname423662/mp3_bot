@@ -280,18 +280,19 @@ async def render(state: TrackState, out_dir: str) -> str:
 
     cmd: list[str] = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
 
-    cmd += ["-i", state.src_path]
-    has_cover = bool(state.cover_path and os.path.exists(state.cover_path))
-    if has_cover and not state.voice:
-        cmd += ["-i", state.cover_path]
-
-    # Обрізка (як вихідні опції — точний відлік)
+    # Обрізка задається ДО -i (вхідні опції), щоб вона стосувалась оригіналу,
+    # а вже потім накладались інші ефекти (швидкість/тон/бас).
     if state.trim_start is not None:
         cmd += ["-ss", f"{state.trim_start}"]
     if state.trim_end is not None and state.trim_start is not None:
         cmd += ["-t", f"{max(0.0, state.trim_end - state.trim_start)}"]
     elif state.trim_end is not None:
         cmd += ["-t", f"{state.trim_end}"]
+
+    cmd += ["-i", state.src_path]
+    has_cover = bool(state.cover_path and os.path.exists(state.cover_path))
+    if has_cover and not state.voice:
+        cmd += ["-i", state.cover_path]
 
     if af:
         cmd += ["-af", af]
